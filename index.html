@@ -2889,7 +2889,7 @@ function drawBug(e,now){
       D3.scale.set(wd*Math.max(.02,f),.16,1);const v=new V3(1,0,0).applyQuaternion(cq).multiplyScalar(-wd*(1-f)/2);D3.position.add(v);D3.updateMatrix();put(hpF,TC.set(f>.5?0x7ed957:f>.25?0xffc22e:0xff4a3a));
       if(!sunL.castShadow){D3.position.set(e.x,.045,e.z);D3.rotation.set(0,e.ang,0);D3.scale.set(s*.95,1,s*1.25);D3.updateMatrix();put(blob)}
       return}
-    if(e.va==null){e.va=e.ang;e.tb=now}if(e.oty!=e.ty){if(e.oty)e.pp=1;e.oty=e.ty}e.va+=angd(e.ang,e.va)*.2;e.pp=(e.pp||0)*.84;const born=Math.min(1,(now-e.tb)*6),ps=s*(.55+.45*sm(0,1,born))*(1+e.pp*.24),hop=e.pp*.22*s+Math.abs(Math.sin(e.d*2.1+e.id))*.05*s*(e.ice>0||e.stun>0?0:1);
+    if(e.va==null)e.va=e.ang;if(e.tb==null)e.tb=now;if(e.oty!=e.ty){if(e.oty)e.pp=1;e.oty=e.ty}e.va+=angd(e.ang,e.va)*.2;e.pp=(e.pp||0)*.84;const born=Math.min(1,(now-e.tb)*6),ps=s*(.55+.45*sm(0,1,born))*(1+e.pp*.24),hop=e.pp*.22*s+Math.abs(Math.sin(e.d*2.1+e.id))*.05*s*(e.ice>0||e.stun>0?0:1);
     const up=e.lift||0;D3.position.set(e.x+(e.fear>0?Math.sin(now*48+e.id)*.035:0),s*1.01+hop+up,e.z);Q1.setFromAxisAngle(AY,e.va);Q2.setFromAxisAngle(AX,e.roll);D3.quaternion.copy(Q1).multiply(Q2);D3.scale.setScalar(ps);D3.updateMatrix();
     const a=TC.set(B.a);if(B.opal){const h=(now*1.2+e.id*.37)%5;a.copy(OP[h|0]).lerp(OP[((h|0)+1)%5],h%1)}
     if(e.ty=='g')a.lerp(RED,(1-e.hp/e.max)*.6);if(e.honey&&e.slowT>0)a.lerp(HONEY,.45);if(e.flash>0)a.lerp(WC,.8);
