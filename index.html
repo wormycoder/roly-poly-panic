@@ -3519,7 +3519,7 @@ function decode(id){                                         // gives a promise 
       try{const p=AC.decodeAudioData(bytes,done,()=>done(null));if(p&&p.catch)p.catch(()=>{})}catch(x){done(null)}};
     const gone=()=>{delete wait[id];ok(null)};
     /* on a website each sound is its own MP3 next to this page. In the one-file version they are at the bottom of the page */
-    if(window.SOUND_FILES){const get=()=>fetch(id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(play).catch(()=>{if(++tries<3)setTimeout(get,1200*tries);else gone()});get();return}
+    if(window.SOUND_FILES){const get=()=>fetch((window.SOUND_FROM||[''])[tries%(window.SOUND_FROM||['']).length]+id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(play).catch(()=>{if(++tries<3)setTimeout(get,1200*tries);else gone()});get();return}
     const go=()=>{const e=document.getElementById('au-'+id);
       if(!e||!(e.nextElementSibling||document.readyState!='loading')){if(++tries<400)setTimeout(go,150);else ok(null);return}   // still downloading
       let bytes;try{const s=atob(e.textContent.trim());bytes=new Uint8Array(s.length);for(let i=0;i<s.length;i++)bytes[i]=s.charCodeAt(i)}catch(x){gone();return}
@@ -3733,12 +3733,14 @@ const INTRO={k:'Soot bugs ignore explosions. Use anything but Boomers.',f:'Frost
 let NET=null;const cmd=c=>NET?NET.send(c):act(c,G.me),TOUCH=matchMedia('(pointer:coarse)').matches,tall=()=>innerWidth/innerHeight<.85,mineT=t=>t.o==G.me;
 /* ---- little labels: rest the mouse on a picture button for a moment, or hold your finger on it ---- */
 const tip=(a,b='')=>`data-tip="${esc(a+(b?'|'+b:''))}"`;
-let tipEl=null,tipTm=0,tipHeld=0,tipXY=[0,0];
+let tipEl=null,tipTm=0,tipHeld=0,tipXY=[0,0],tipAt=null;
 const setTip=(el,a,b)=>{el.dataset.tip=a+(b?'|'+b:'');el.setAttribute('aria-label',a)};
-function hideTip(){clearTimeout(tipTm);if(tipEl){$('tip').className='';tipEl=null}}
+function hideTip(){clearTimeout(tipTm);tipAt=null;if(tipEl){$('tip').className='';tipEl=null}}
 function showTip(el){if(!el.isConnected||!el.dataset.tip)return;tipEl=el;const [a,...b]=el.dataset.tip.split('|'),t=$('tip'),r=el.getBoundingClientRect();t.innerHTML=`<b>${esc(a)}</b>${b.length?`<span>${esc(b.join('|'))}</span>`:''}`;t.className='on';lNow();const w=t.offsetWidth,h=t.offsetHeight,up=r.top-h-12>4||r.top>innerHeight-r.bottom;t.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';t.style.top=Math.max(4,Math.min(innerHeight-h-4,up?r.top-h-12:r.bottom+12))+'px'}
 const tipOf=e=>e.target.closest&&e.target.closest('[data-tip]');
-document.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const el=tipOf(e);if(el==tipEl)return;hideTip();if(el)tipTm=setTimeout(()=>showTip(el),tipEl?80:550)});
+document.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const el=tipOf(e);if(el==tipAt)return;const was=!!tipEl;hideTip();tipAt=el;if(el)tipTm=setTimeout(()=>{if(el.matches(':hover'))showTip(el)},was?80:550)});
+/* the mouse can also leave the whole game, like when it sits in a box on a web page */
+document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')hideTip()});addEventListener('blur',hideTip);
 document.addEventListener('pointerdown',e=>{hideTip();tipHeld=0;if(e.pointerType=='mouse')return;const el=tipOf(e);tipXY=[e.clientX,e.clientY];if(el)tipTm=setTimeout(()=>{tipHeld=1;pull=null;showTip(el)},380)},true);
 document.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'&&!tipHeld&&Math.hypot(e.clientX-tipXY[0],e.clientY-tipXY[1])>9)clearTimeout(tipTm)},true);
 for(const n of ['pointerup','pointercancel'])document.addEventListener(n,e=>{if(e.pointerType=='mouse')return;clearTimeout(tipTm);if(tipHeld){setTimeout(()=>{tipHeld=0},60);setTimeout(hideTip,250)}},true);
