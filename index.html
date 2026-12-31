@@ -1051,7 +1051,7 @@ const M$={
 const rnd$=()=>(G.rs=(G.rs*48271)%2147483647)/2147483647;
 let uid=1;
 const fx=[];                          // things for the drawing code to show
-const say=(k,o)=>{if(fx.length<400)fx.push(Object.assign({k},o))};
+const say=(k,o)=>{if(fx.length<400||k=='clear'||k=='win'||k=='lose'||k=='round'||k=='roll')fx.push(Object.assign({k},o))};
 const dist=(a,b)=>M$.hypot(a.x-b.x,a.z-b.z);
 const W=o=>Object.assign({kind:'proj',cd:1,dmg:1,pierce:1,type:'sharp',spd:16,n:1,spread:.25,size:1,vis:'pebble',rad:.3,big:0,geo:0,life:0,t:0,hits:0},o);
 const each=f=>G.towers.forEach(f);
@@ -4402,6 +4402,12 @@ IC.loop='<path d="M4 11a8 8 0 0 1 13.600-4.600L20 9M20 13a8 8 0 0 1-13.600 4.600
 /* rounds that start by themselves. The button sits next to the start button */
 function drawAuto(){const b=$('auB'),on=autoOn();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);setTip(b,on?'Auto start: on':'Auto start: off',NET?'Rounds start by themselves for the whole room when this is on.':'Rounds start by themselves when this is on.')}
 /* in a room everybody shares one switch, and the host's game is the one that presses start */
+/* auto start keeps looking: any time nothing is going on for half a second, the next round begins. A window that was open,
+   a pause or a slow moment only holds it up. The first round after opening a garden is still yours to start */
+let autoT=0,autoG=null,autoS=0;
+function autoTick(dt){if(demo||MG.on||!G)return;if(G.live){autoG=G;autoT=0;autoS=0;return}
+  if(autoG!=G||paused||G.over||!autoOn()||NET&&!NET.host||isTut()||autoS||$('modal').classList.contains('on')){autoT=0;return}
+  if((autoT+=dt)>=.5){autoT=-1.5;go()}}
 function autoOn(){return NET?NET.auto:auto}
 function setAuto(v){auto=v;store.set('auto',auto);drawAuto()}
 $('auB').innerHTML=svg('loop')+'<b>Auto</b>';$('auB').onclick=()=>{sfx('click');hideTip();if(NET)NET.send({k:'auto',v:!NET.auto});else setAuto(!auto)};
@@ -4428,7 +4434,7 @@ function onFx(q){
     case'level':floatText(q.t.x,1.9,q.t.z,'Level '+q.t.lvl,'c');break;
     case'flash':{const f=$('flash');f.style.background='#'+C(q.c).getHexString();f.classList.remove('on');void f.offsetWidth;f.classList.add('on');break}
     case'round':roundN=G.queue.length;banner(q.n);introduce(q.n);nextUp();break;
-    case'roll':roundDone();break;case'clear':if(q.sand)break;nextUp();roundDone();if(G.round==1&&!store.get('t2'))note((TOUCH?'Nice. Tap':'Nice. Click')+' a defender to upgrade it. You can fill two of its three paths.',6),store.set('t2',1);if(autoOn()&&(!NET||NET.host)&&!G.over&&!isTut())setTimeout(()=>{if(!demo&&!G.live&&!G.over&&autoOn()&&(!NET||NET.host)&&!paused)go()},500);break;
+    case'roll':roundDone();break;case'clear':autoS=q.sand?1:0;if(q.sand)break;nextUp();roundDone();if(G.round==1&&!store.get('t2'))note((TOUCH?'Nice. Tap':'Nice. Click')+' a defender to upgrade it. You can fill two of its three paths.',6),store.set('t2',1);break;
     case'win':win();break;case'lose':lose();break;
   }
 }
@@ -4650,6 +4656,7 @@ function loop(ms){
     if(party>0){party-=dt;for(let i=0;i<5;i++)part({x:(Math.random()-.5)*22,y:7+Math.random()*3,z:(Math.random()-.5)*14,vx:(Math.random()-.5)*3,vz:(Math.random()-.5)*3,vy:0,g:3.5,life:1.8,s:2.2,c:[0xff5a7a,0xffd23a,0x4ac8ff,0x8fe06a,0xffffff,0xb98aff][Math.random()*6|0]})}
   }
   draw(paused?0:dt*(speed>1&&!demo?1.6:1),now);tutTick(now);
+  autoTick(raw);
   if((uiT-=raw)<0&&!demo){uiT=.12;hud()}
   if(noteT>0&&(noteT-=raw)<=0)$('note').classList.remove('on');
   /* running slow? turn the graphics down a step */
@@ -4662,7 +4669,7 @@ const beats=[];let beatW=null,beatI=0,bgT=0;
 function beatOn(){beatOff();bgT=performance.now();const go=()=>{for(const f of beats)f()},plain=()=>{if(!beatI)beatI=setInterval(go,100)};try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'],{type:'text/javascript'}));beatW=new Worker(u);URL.revokeObjectURL(u);beatW.onmessage=go;beatW.onerror=()=>{if(beatW){beatW.terminate();beatW=null;plain()}}}catch(e){plain()}}
 function beatOff(){if(beatW)beatW.terminate();beatW=null;clearInterval(beatI);beatI=0}
 beats.push(()=>{const t=performance.now(),d=Math.min(2,(t-bgT)/1000);bgT=t;if(!document.hidden||!QO.bg||demo||paused||NET||MG.on||isTut())return;
-  acc+=d*speed;let n=0;const tell=()=>{while(fx.length){const q=fx.shift();if(/^(round|roll|clear|win|lose)$/.test(q.k)){if(QO.bg==2)gameSound(q);onFx(q)}}};while(acc>=1/60&&n<500&&!paused){step(1/60);acc-=1/60;if(++n%20==0)tell()}tell();if(acc>.5)acc=0});
+  acc+=d*speed;let n=0;const tell=()=>{while(fx.length){const q=fx.shift();if(/^(round|roll|clear|win|lose)$/.test(q.k)){if(QO.bg==2)gameSound(q);onFx(q)}}};while(acc>=1/60&&n<500&&!paused){step(1/60);acc-=1/60;if(++n%20==0)tell()}tell();autoTick(d);if(acc>.5)acc=0});
 beats.push(()=>hidTick(),()=>bhTick());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)beatOn();else{beatOff();if(!demo&&!NET)uiT=0}});
 /* ---- start: draw all the little pictures first, then open the garden ---- */
