@@ -2902,7 +2902,7 @@ const UP=ARMY?1:.55;
 const qG=new THREE.Quaternion(),qH=new THREE.Quaternion();
 class Rig{
   constructor(k,m,geo,lvl){
-    this.k=k;this.J=JOINT[k];this.mid=geo.mid||{};this.b=BONES.map(()=>({matrixWorld:new THREE.Matrix4()}));this.D=m.D;this.lvl=lvl;
+    this.k=k;this.mx=m.mir?-1:1;this.J=JOINT[k];this.mid=geo.mid||{};this.b=BONES.map(()=>({matrixWorld:new THREE.Matrix4()}));this.D=m.D;this.lvl=lvl;
     this.x=new Float32Array(NC);this.v=new Float32Array(NC);this.T=new Float32Array(NC);this.hL=m.hL;this.hR=m.hR;this.sx=m.sx||.27;this.sy=m.sy==null?.03:m.sy;this.at=m.at;
     this.w=13;this.since=9;this.load=1;this.vr=0;this.is=1;this.idle=null;this.wait=rnd(.4,2.6);this.last=[];this.blink=rnd(1,4);this.bt=0;this.glT=0;this.gx=0;this.gy=0;this.al=0;
     this.yaw=0;this.yv=0;this.hip=0;this.hv=0;this.feet=[{y:0,u:1,a:0,b:0},{y:0,u:1,a:0,b:0}];this.res=new V3();this.ap=new V3();this.ph=rnd(0,9);this.sa=0;this.hopP=0;this.tw=0;this.cape=0;this.cv=0;this.lag=0;this.lv=0;this.ty=0;this.tv=0;this.sq=0;this.sqv=0;this.uL=this.uR=0;this.ul=[0,0,0,0];this.cheer=0;this.rel=9;this.old=this.D.am;this.spk=1;this.rt=[9,9,9,9,9];this.rn=0;this.shotI=0;
@@ -2926,7 +2926,7 @@ class Rig{
     /* breathing */const br=Math.sin(n*2.1);this.t('hy',br*.006);this.t('crx',br*.012);if(this.hL){this.t('Ry',br*.012);this.t('Ly',Math.sin(n*2.1-.5)*.014);this.t('Lx',Math.sin(n*1.1)*.008);this.t('Rx',Math.sin(n*1.3)*.006)}this.t('hrz',Math.sin(n*.55)*.02);
     /* small glances */if((this.glT-=dt)<0){this.glT=rnd(.8,3);this.gx=o.alert?0:rnd(-.42,.42);this.gy=o.alert?0:rnd(-.1,.12)}this.t('nry',this.gx*(1-al));this.t('nrx',this.gy*(1-al));this.t('nrz',Math.sin(n*.8)*.03);
     /* running about, for Backyard Brawl: how fast (0 to 1) and which way, compared to where the feet point */
-    if(o.run!=null){this.run=lerp(this.run||0,o.run,1-Math.exp(-dt*11));this.rd=(this.rd||0)+angd(o.dir||0,this.rd||0)*(1-Math.exp(-dt*12));this.rp=(this.rp||0)+dt*13*this.run;const r=this.run;this.t('hy',Math.abs(Math.sin(this.rp))*.07*r);this.t('crx',.17*r*Math.cos(this.rd));this.t('crz',-.12*r*Math.sin(this.rd));this.t('hrz',Math.sin(this.rp)*.05*r)}
+    if(o.run!=null){this.run=lerp(this.run||0,o.run,1-Math.exp(-dt*11));this.rd=(this.rd||0)+angd(o.dir||0,this.rd||0)*(1-Math.exp(-dt*12));this.rp=(this.rp||0)+dt*13*this.run;const r=this.run;this.t('hy',Math.abs(Math.sin(this.rp))*.07*r);this.t('crx',.17*r*Math.cos(this.rd));this.t('crz',-.12*r*Math.sin(this.rd)*this.mx);this.t('hrz',Math.sin(this.rp)*.05*r)}
     if(o.aim!=null){const a=this.ga||(this.ga={y:0,p:.75,far:8,w:0});a.y=o.gy==null?o.aim:o.gy;a.p=lerp(a.p,o.th==null?.75:o.th,1-Math.exp(-dt*18));a.far=lerp(a.far,o.far||8,1-Math.exp(-dt*12));a.w=1}
     this.fight(o,cd,nx,al,n);
     /* things to do while waiting */
@@ -2946,7 +2946,7 @@ class Rig{
     if(!this.J.still){
       const goal=o.aim==null?this.hip:o.aim,W=o.alert?13:6.5;let d=angd(goal,this.yaw);const acc=d*W*W-2*W*this.yv;const s=Math.min(dt,.033),k=Math.ceil(dt/s);for(let i=0;i<k;i++){d=angd(goal,this.yaw);this.yv+=(d*W*W-2*W*this.yv)*dt/k;this.yv=Math.max(-15,Math.min(15,this.yv));this.yaw+=this.yv*dt/k}
       let dh=angd(this.yaw,this.hip);const Wh=o.alert?9.5:5.5;for(let i=0;i<k;i++){dh=angd(this.yaw,this.hip);this.hv+=(dh*Wh*Wh-2*Wh*this.hv)*dt/k;this.hip+=this.hv*dt/k}
-      const tw=Math.max(-.62,Math.min(.62,dh));this.t('cry',tw);this.t('nry',Math.max(-.6,Math.min(.6,angd(goal,this.yaw)))*.8);
+      const tw=Math.max(-.62,Math.min(.62,dh));this.t('cry',tw*this.mx);this.t('nry',Math.max(-.6,Math.min(.6,angd(goal,this.yaw)))*.8*this.mx);
       const moving=Math.abs(this.hv);
       if(this.J.hop){this.hopP=moving>.5?this.hopP+dt*10:this.hopP>0?Math.max(0,Math.ceil(this.hopP/Math.PI)*Math.PI-this.hopP<.05?0:this.hopP+dt*10):0;const h=Math.abs(Math.sin(this.hopP))*(this.J.hop==2?.02:.1);this.t('hy',h);this.lift=Math.max(this.lift,h)}
       else{const F=this.feet,busy=F[0].u<1||F[1].u<1;if(!busy){const a=angd(this.hip,F[0].y),b=angd(this.hip,F[1].y),i=Math.abs(a)>Math.abs(b)+.05||Math.abs(a)>=Math.abs(b)&&this.lf?0:1,q=i?b:a;if(Math.abs(q)>(moving>.6?.24:.1)){F[i].u=0;F[i].a=F[i].y;F[i].b=this.hip+Math.max(-.4,Math.min(.4,this.hv*.07));this.lf=i}}
@@ -3034,7 +3034,7 @@ class Rig{
     joint(M('cape'),C,this.k=='scare'?[0,1,-.16]:[0,.66,-.16],0,0,0,this.cape,0,this.ty*.5);
     if(J.tail){joint(M('tail'),H,J.tail,0,.045,0,Math.sin(n*1.1)*.05-g('hy')*.6,this.ty,this.ty*.35);const t2=J.tail.slice();t2[1]+=J.tl?.34:.12;t2[2]-=J.tl?.36:.24;joint(M('tail2'),M('tail'),t2,0,0,0,Math.sin(n*1.1-.9)*.09,this.ty*.9,this.ty*.6)}
     /* feet stay where they were put until they step */
-    if(!J.hop)this.feet.forEach((f,i)=>{const s=i?1:-1,up=f.u<1?Math.sin(f.u*Math.PI)*.09:0,tp=this.foot&&this.foot[0]==i?this.foot[1]:0;this.tapS=this.tapS||[0,0];this.tapS[i]=lerp(this.tapS[i],tp,dt?1-Math.exp(-dt*40):0);const r=this.run||0,ph=(this.rp||0)+(i?0:Math.PI),sw=Math.sin(ph)*.2*r,y=r>.05?0:angd(f.y,hip);if(r>.05)f.y=hip;joint(M(i?'fR':'fL'),ID,[0,0,0],sw*Math.sin(this.rd||0),up+this.liftS+Math.max(0,Math.cos(ph))*.15*r,sw*Math.cos(this.rd||0),sw*-1.4*Math.cos(this.rd||0),y,0);if(this.tapS[i]>.002){joint(mB,ID,[s*.15,0,-.08],0,0,0,-this.tapS[i],0,0);M(i?'fR':'fL').multiply(mB)}});
+    if(!J.hop)this.feet.forEach((f,i)=>{const s=i?1:-1,up=f.u<1?Math.sin(f.u*Math.PI)*.09:0,tp=this.foot&&this.foot[0]==i?this.foot[1]:0;this.tapS=this.tapS||[0,0];this.tapS[i]=lerp(this.tapS[i],tp,dt?1-Math.exp(-dt*40):0);const r=this.run||0,ph=(this.rp||0)+(i?0:Math.PI),sw=Math.sin(ph)*.2*r,y=r>.05?0:angd(f.y,hip)*this.mx;if(r>.05)f.y=hip;joint(M(i?'fR':'fL'),ID,[0,0,0],sw*Math.sin(this.rd||0)*this.mx,up+this.liftS+Math.max(0,Math.cos(ph))*.15*r,sw*Math.cos(this.rd||0),sw*-1.4*Math.cos(this.rd||0),y,0);if(this.tapS[i]>.002){joint(mB,ID,[s*.15,0,-.08],0,0,0,-this.tapS[i],0,0);M(i?'fR':'fL').multiply(mB)}});
     if(this.k=='mort'){/* the cannon kicks back along its barrel, then a new pot is ready */const r=this.since,q=r<.05?r/.05:Math.exp(-(r-.05)*7.5),c=mid.x8;if(c)joint(M('x8'),C,[c[0],c[1]-.3,c[2]],0,-.17*q,-.1*q,-.2*q+Math.sin(n*1.3)*.012,0,0,1+.09*q,1-.16*q,1+.09*q);return}
     if(!this.arms){this.stow(M);return}
     /* what is held */
@@ -3044,7 +3044,7 @@ class Rig{
     if(two){const c=[(hL[0]+hR[0])/2,(hL[1]+hR[1])/2,(hL[2]+hR[2])/2];place(this.pl,c,c[0]+g('pox'),c[1]+g('poy'),c[2]+g('poz'),g('prx'),g('pry'),g('prz'));const q=(h,a,w)=>{vA.set(h[0],h[1]+UP,h[2]).applyMatrix4(this.pl);a.lerp(vA.set(vA.x,vA.y-UP,vA.z),Math.max(0,Math.min(1,w)))};q(hR,Ra,gr);q(hL,La,gl)}
     else{place(this.pl,hR,Ra.x,Ra.y,Ra.z,g('prx'),g('pry')+(this.turn&&D.st!='sling'?0:0),g('prz')+(this.turn||0));if(gl>.01&&!D.two&&/rifle|gat/.test(D.st)){vA.set(.38,UP+.0,.66).applyMatrix4(this.pl);La.lerp(vA.set(vA.x,vA.y-UP,vA.z),Math.min(1,gl))}}
     /* a gun points where it shoots, however the chest is twisted or leaning. aimed = 0 to 1 */
-    if(this.ga&&!two&&!PIC&&/rifle|gat|spray|launch/.test(D.st)){const w=Math.max(this.al,Math.min(1,Math.max(0,1.4-this.since*2)))*this.ga.w;if(w>.01){const a=this.ga,S=this.s||1,h=angd(a.y,this.hip),f=Math.max(1.6,a.far),o=D.mz||hR;vA.set(Ra.x,Ra.y+UP,Ra.z).applyMatrix4(C).multiplyScalar(S);const dx=Math.sin(h)*f-vA.x,dz=Math.cos(h)*f-vA.z,dy=a.p-vA.y,l=Math.max(.6,Math.hypot(dx,dz));
+    if(this.ga&&!two&&!PIC&&/rifle|gat|spray|launch/.test(D.st)){const w=Math.max(this.al,Math.min(1,Math.max(0,1.4-this.since*2)))*this.ga.w;if(w>.01){const a=this.ga,S=this.s||1,h=angd(a.y,this.hip)*this.mx,f=Math.max(1.6,a.far),o=D.mz||hR;vA.set(Ra.x,Ra.y+UP,Ra.z).applyMatrix4(C).multiplyScalar(S);const dx=Math.sin(h)*f-vA.x,dz=Math.cos(h)*f-vA.z,dy=a.p-vA.y,l=Math.max(.6,Math.hypot(dx,dz));
       const y=Math.max(-1.2,Math.min(1.2,Math.atan2(dx,dz)-(o[0]-hR[0])*S/l)),pt=Math.max(-.8,Math.min(.8,Math.atan2(dy,l)-(o[1]-hR[1])*S/l));
       qG.setFromRotationMatrix(C).invert().multiply(qH.setFromEuler(eA.set(-pt,y,0,'YXZ'))).multiply(qH.setFromEuler(eA.set(g('prx'),g('pry'),g('prz'),'YXZ')));qH.slerp(qG,w);mA.compose(vA.set(0,0,0),qH,ONE);vC.set(hR[0],hR[1]+UP,hR[2]).applyMatrix4(mA);mA.elements[12]=Ra.x-vC.x;mA.elements[13]=Ra.y+UP-vC.y;mA.elements[14]=Ra.z-vC.z;this.pl.copy(mA);
       if(gl>.01&&!D.two&&/rifle|gat/.test(D.st)){La.set(g('Lx'),g('Ly'),g('Lz'));vA.set(.38,UP,.66).applyMatrix4(this.pl);La.lerp(vA.set(vA.x,vA.y-UP,vA.z),Math.min(1,gl))}}}
@@ -3093,6 +3093,8 @@ class Rig{
   muzzle(mesh,out){const D=this.D,M=k=>this.b[BI[k]].matrixWorld;mesh.updateMatrixWorld();if(this.k=='mort')out.set(0,1.32,.12).applyMatrix4(M('x8'));else if(D.st=='spikes'||D.st=='grow'||D.st=='house')out.set(0,.95,0);else if(D.rk){const c=this.mid['x'+D.rk[this.rn%D.rk.length]]||[0,.8,.7];out.set(c[0],c[1]+.12,c[2]).applyMatrix4(M('prop'))}else if(D.mzs&&this.mid.spin)out.set(...this.mid.spin).applyMatrix4(M('prop'));else if(D.mz){out.set(D.mz[0],D.mz[1]+UP,D.mz[2]).applyMatrix4(this.k=='sun'?M('head'):M('prop'))}else if(this.mid.ammo)out.set(...this.mid.ammo).applyMatrix4(M('ammo'));else out.set(0,.8,.4).applyMatrix4(M('chest'));return out.applyMatrix4(mesh.matrixWorld)}
   /* start from where another rig is (so an upgrade does not make anyone jump) */
   copy(r){this.yaw=r.yaw;this.hip=r.hip;this.yv=r.yv;this.hv=r.hv;this.feet=r.feet;this.since=r.since;this.ph=r.ph;this.last=r.last;if(r.D.pm==this.D.pm)this.x.set(r.x);this.sq=r.sq;this.sqv=r.sqv;this.ul=r.ul;this.al=r.al}
+  /* soldiers are built left-handed and shown in a mirror, so they hold things in the right hand */
+  flip(){this.fl=!this.fl;for(const b of this.b){const e=b.matrixWorld.elements;e[1]=-e[1];e[2]=-e[2];e[4]=-e[4];e[8]=-e[8];e[12]=-e[12]}}
   face0(y){this.yaw=this.hip=y;this.feet[0].y=this.feet[1].y=y}
 }
 
@@ -3220,13 +3222,13 @@ if(ARMY){Object.assign(JOINT,(()=>{const o={};for(const k in ARMYK)o[k]={neck:1.
   model=function(kind,tiers,lvl){const mt=Math.max(...tiers),mp=mt?tiers.indexOf(mt):-1,A=mp==0&&mt>=3,B=mp==1&&mt>=3,Cc=mp==2&&mt>=3,T=mt,has=(p,n=1)=>tiers[p]>=n&&!(mp==p&&mt>=3),H=lvl>=20?5:lvl>=14?4:lvl>=7?3:0;const r=ARMYK[kind]({A,B,Cc,T,mp,tiers,has,H,lvl});return{b:r.b,a:r.a||null,A,B,C:Cc,T,D:r.D}};
   castInfo=function(k,m){return Object.assign({k,st:'none',pm:'R',am:'R',idle:['look','sway','look','sky']},m.D)};
   /* turrets: the top turns, the gun kicks */
-  const solve0=Rig.prototype.solve,muz0=Rig.prototype.muzzle,farm0=Rig.prototype.scenery;
-  Rig.prototype.solve=function(dt,now){const D=this.D;if(!D.tur)return solve0.call(this,dt,now);const M=n=>this.b[BI[n]].matrixWorld,r=this.since,q=r<.05?r/.05:Math.exp(-(r-.05)*9),n=now+this.ph;
+  const MUZ1={updateMatrixWorld(){},matrixWorld:new THREE.Matrix4()};const solve0=Rig.prototype.solve,muz0=Rig.prototype.muzzle,farm0=Rig.prototype.scenery;
+  Rig.prototype.solve=function(dt,now){const D=this.D;if(!D.tur){if(this.fl)this.flip();solve0.call(this,dt,now);if(this.mx<0)this.flip();return}const M=n=>this.b[BI[n]].matrixWorld,r=this.since,q=r<.05?r/.05:Math.exp(-(r-.05)*9),n=now+this.ph;
     M('root').identity();for(const b of this.b)b.matrixWorld.identity();if(D.water){mA.makeRotationZ(Math.sin(n*1.3)*.03);M('root').copy(mA);M('root').elements[13]=Math.sin(n*1.9)*.025}
     if(D.spin){if(dt)this.sa+=dt*(.25+this.al*1.3+(r<.2?2.2:0))*D.spin}const y=PIC?0:D.spin?this.sa:this.yaw,a=Math.sin(y),c=Math.cos(y);joint(M('head'),M('root'),[0,.8,0],-a*.09*q*(D.spin?0:1),0,-c*.09*q*(D.spin?0:1),0,y,0);
     if(D.ball){const s=this.gone=lerp(this.gone||0,this.away?1:0,.45),k=Math.max(.001,1-s);joint(M('head'),ID,[0,.46,0],0,0,0,0,y,0,k,k,k)}
     if(D.x8){const c2=this.mid.x8;if(c2)joint(M('x8'),ID,[c2[0],c2[1]-.3,c2[2]],0,-.14*q,-.07*q,-.1*q,0,0)}};
-  Rig.prototype.muzzle=function(mesh,out){const D=this.D;if(!D.tur)return muz0.call(this,mesh,out);mesh.updateMatrixWorld();out.set(D.mz[0],D.mz[1]+UP,D.mz[2]);if(D.spin){const y=this.yaw;out.set(Math.sin(y)*.3,.8,Math.cos(y)*.3)}else out.applyMatrix4(this.b[BI[D.x8?'root':'head']].matrixWorld);return out.applyMatrix4(mesh.matrixWorld)};
+  Rig.prototype.muzzle=function(mesh,out){const D=this.D;if(!D.tur){if(!this.fl)return muz0.call(this,mesh,out);mesh.updateMatrixWorld();this.flip();muz0.call(this,MUZ1,out);this.flip();out.x=-out.x;return out.applyMatrix4(mesh.matrixWorld)}mesh.updateMatrixWorld();out.set(D.mz[0],D.mz[1]+UP,D.mz[2]);if(D.spin){const y=this.yaw;out.set(Math.sin(y)*.3,.8,Math.cos(y)*.3)}else out.applyMatrix4(this.b[BI[D.x8?'root':'head']].matrixWorld);return out.applyMatrix4(mesh.matrixWorld)};
 }
 
 /* ============================================================
@@ -3372,11 +3374,13 @@ const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=12
 /* close-up models are only kept while they are likely to be needed again: a phone does not have room for all of them */
 const hdKeys=[],HDMAX=10,dropHD=()=>{while(hdKeys.length>HDMAX){const k=hdKeys.shift(),e=geoMemo.get(k);geoMemo.delete(k);if(e){e.g.dispose();e.e.dispose()}}};
 const geoMemo=new Map(),stageOf=l=>l>=20?20:l>=14?14:l>=10?10:l>=7?7:1;
+/* the same model in a mirror: left becomes right, and the corners of each face swap round so it still faces out */
+const mirrorGeo=g=>{for(const n of['position','normal']){const a=g.attributes[n];for(let i=0;i<a.count;i++)a.setX(i,-a.getX(i))}const so=g.userData.soft;if(so)for(let i=0;i<so.length;i+=3)so[i]=-so[i];if(g.index){const x=g.index.array;for(let i=0;i<x.length;i+=3){const t=x[i+1];x[i+1]=x[i+2];x[i+2]=t}}else{const sw=(A,z)=>{for(let i=0;i<A.length;i+=3*z)for(let k=0;k<z;k++){const t=A[i+z+k];A[i+z+k]=A[i+2*z+k];A[i+2*z+k]=t}};for(const n in g.attributes)sw(g.attributes[n].array,g.attributes[n].itemSize);if(so)sw(so,3)}g.computeBoundingSphere();g.boundingSphere.radius*=1.7};
 /* where a gun ends: the middle of the points furthest forward */
 const gunTip=g=>{const p=g.attributes.position,s=g.attributes.skinIndex,P=BONES.indexOf('prop'),R=BONES.indexOf('spin');let z=-9;for(let i=0;i<p.count;i++){const b=s.getX(i);if((b==P||b==R)&&p.getZ(i)>z)z=p.getZ(i)}if(z<.5)return null;let a=9,A=-9,c=9,C=-9;for(let i=0;i<p.count;i++){const b=s.getX(i);if((b==P||b==R)&&p.getZ(i)>z-.03){const x=p.getX(i),y=p.getY(i);a=Math.min(a,x);A=Math.max(A,x);c=Math.min(c,y);C=Math.max(C,y)}}return[(a+A)/2,(c+C)/2-UP,z]};
 function modelGeo(k,tiers,lvl){const L=lvl?stageOf(lvl):0,key=k+tiers.join('')+L+(HD!=1?'@'+HD:'');if(!geoMemo.has(key)){
   LASH=true;const m=model(k,tiers,L),q=new Kit(),up=new THREE.Matrix4().makeTranslation(0,UP,0);q.l=m.b.l.slice();if(m.a)for(const e of m.a.l)q.l.push([e[0],e[1],up.clone().multiply(e[2]),e[3]||'prop']);
-  LASH=false;const g=q.bake(0,JOINT[k]);g.computeBoundingSphere();g.boundingSphere.radius*=1.7;const CI_=castInfo(k,m,tiers,L);if(CI_.mz&&!CI_.tur&&/rifle|gat|spray|launch/.test(CI_.st)){const t=gunTip(g);if(t)CI_.mz=t}geoMemo.set(key,{g,e:edgeOf(g),m:{D:CI_,hL:m.a&&m.a.hL,hR:m.a&&m.a.hR,sx:m.a&&m.a.sx,sy:m.a&&m.a.sy}})}if(HD!=1){const i=hdKeys.indexOf(key);if(i>=0)hdKeys.splice(i,1);hdKeys.push(key);dropHD()}return geoMemo.get(key)}
+  LASH=false;const g=q.bake(0,JOINT[k]);g.computeBoundingSphere();g.boundingSphere.radius*=1.7;const CI_=castInfo(k,m,tiers,L);if(CI_.mz&&!CI_.tur&&/rifle|gat|spray|launch/.test(CI_.st)){const t=gunTip(g);if(t)CI_.mz=t}const mir=!!(ARMY&&m.a&&m.a.hL&&!CI_.tur&&CI_.st!='grow'&&CI_.st!='house');if(mir)mirrorGeo(g);geoMemo.set(key,{g,e:edgeOf(g),m:{mir,D:CI_,hL:m.a&&m.a.hL,hR:m.a&&m.a.hR,sx:m.a&&m.a.sx,sy:m.a&&m.a.sy}})}if(HD!=1){const i=hdKeys.indexOf(key);if(i>=0)hdKeys.splice(i,1);hdKeys.push(key);dropHD()}return geoMemo.get(key)}
 function withInk(geo,par,mat=MAT,im=INK,sh=true){const m=new THREE.Mesh(geo,mat),i=new THREE.Mesh(geo,im);m.castShadow=sh;m.receiveShadow=false;i.isInk=1;par.add(m,i);return m}
 function modelMesh(k,tiers=[0,0,0],lvl=0){
   if(HEROES[k]&&!lvl)lvl=1;const g=modelGeo(k,tiers,lvl),o=new THREE.Group(),r=new Rig(k,g.m,g.g,lvl),sk=new THREE.Skeleton(r.b,BONES.map(()=>ID));
@@ -3829,7 +3833,7 @@ const bangM=two$(new Kit().add(lathe([[0,-.02],[.05,0],[.095,.26],[.06,.34],[0,.
 /* tongues */
 const tongG=new THREE.CylinderGeometry(1,1,1,9).rotateX(PIE).translate(0,0,.5),tongM=inst(tongG,MATW,60,{col:1}),tongI=inst(tongG,INKP,60,{ink:1}),tipM=two$(ARMY?new Kit().add(cone(.11,.34,6),0xc8d0d4,0,0,.1,{rx:PIE}):new Kit().add(sph(.15,14,10),0xff7a94,0,0,0,{sz:1.15}),60),mealM=two$(new Kit().add(sph(1,14,10),WHITE),60),PINKT=C(ARMY?0x8a9298:0xff8aa0);
 const licks=[];
-const boneAt=(m,b,x,y,z,o=new V3())=>{m.updateMatrixWorld();return o.set(x,y,z).applyMatrix4(m.rig.b[BI[b]].matrixWorld).applyMatrix4(m.matrixWorld)};
+const boneAt=(m,b,x,y,z,o=new V3())=>{m.updateMatrixWorld();return o.set(x*m.rig.mx,y,z).applyMatrix4(m.rig.b[BI[b]].matrixWorld).applyMatrix4(m.matrixWorld)};
 function lick(m,x,z,ty,y=.42){licks.push({m,x,y,z,ty,t:0,L:.24})}
 function drawLicks(dt){let j=0;const a=new V3(),b=new V3();
   for(const l of licks){l.t+=dt;const u=l.t/l.L;if(u>=1||!l.m.parent){if(l.ty&&l.m.parent){l.m.rig.sqv-=1.4;const p=boneAt(l.m,'head',0,.8,.42);for(let i=0;i<3;i++)part({puff:1,x:p.x,y:p.y,z:p.z,vx:rnd(-1,1),vz:rnd(-1,1),vy:.8,life:.22,s:.22,c:0xffffff})}continue}
@@ -5854,7 +5858,7 @@ const BRAWL={aim:1,
       if(b.safe>0&&!(b.dash>0)&&b.me)m.visible=Math.sin(now*40)>-.3;if(!b.me&&b.hp<b.max){const f=b.hp/b.max;D3.position.set(b.x,b.y+2.0,b.z);D3.quaternion.copy(curCam.quaternion);D3.scale.set(.9,.16,1);D3.updateMatrix();put(hpB);D3.scale.set(.82*Math.max(.03,f),.09,1);D3.updateMatrix();put(hpF,TC.set(0x6ad0ff))}
       if(!MG.scene.sun.castShadow){D3.position.set(b.x,this.floor(b)+.05,b.z);D3.rotation.set(0,0,0);D3.scale.setScalar(.5);D3.updateMatrix();put(blob)}}
     /* the camera sits over the shoulder and never goes through a wall */
-    {const c=MG.cam,s=Math.sin(this.cy),k=Math.cos(this.cy),z=this.zm*(P.K.zoom?1:.55),py=P.y+1.42,D=lerp(this.dist,P.K.zoom?.35:2.4,z),cp=Math.cos(this.cp),sp=Math.sin(this.cp),bad=(x,y,zz,pad=.75)=>y<.25||Math.abs(x)>AXX+.1||Math.abs(zz)>AZZ+.1||this.ob.some(o=>o[2]>.4&&y<Math.min(o[3]*1.4+.25,5.4)&&Math.hypot(o[0]-x,o[1]-zz)<o[2]+(o[3]>8?pad:.2));let so=lerp(.78,.4,z);for(let i=0;i<3&&bad(P.x+k*so,py+.25,P.z-s*so,.1);i++)so-=.3;if(so<0)so=0;this.so=this.so==null||bad(P.x+k*this.so,py+.25,P.z-s*this.so,.1)?so:lerp(this.so,so,1-Math.exp(-dt*9));/* over the left shoulder: that is the hand everyone shoots from */const ox=k*this.so,oz=-s*this.so;let d=D;for(let i=1;i<=9;i++){const q=D*i/9,x=P.x+ox-s*cp*q,y=py+.25+sp*q,zz=P.z+oz-k*cp*q;if(bad(x,y,zz)||i>2&&this.bugs.some(e=>e.B.big&&y<e.rad*2.4&&Math.hypot(e.x-x,e.z-zz)<e.rad*1.2)){d=Math.max(.1,q-D/9);break}}this.cd2=this.cd2==null||d<this.cd2?d:lerp(this.cd2,d,1-Math.exp(-dt*6));d=this.cd2;
+    {/* look over the shoulder that holds the weapon: left for garden folk, right for soldiers */const sd=ARMY?-1:1;const c=MG.cam,s=Math.sin(this.cy),k=Math.cos(this.cy),z=this.zm*(P.K.zoom?1:.55),py=P.y+1.42,D=lerp(this.dist,P.K.zoom?.35:2.4,z),cp=Math.cos(this.cp),sp=Math.sin(this.cp),bad=(x,y,zz,pad=.75)=>y<.25||Math.abs(x)>AXX+.1||Math.abs(zz)>AZZ+.1||this.ob.some(o=>o[2]>.4&&y<Math.min(o[3]*1.4+.25,5.4)&&Math.hypot(o[0]-x,o[1]-zz)<o[2]+(o[3]>8?pad:.2));let so=lerp(.78,.4,z);for(let i=0;i<3&&bad(P.x+k*so*sd,py+.25,P.z-s*so*sd,.1);i++)so-=.3;if(so<0)so=0;this.so=this.so==null||bad(P.x+k*this.so*sd,py+.25,P.z-s*this.so*sd,.1)?so:lerp(this.so,so,1-Math.exp(-dt*9));const ox=k*this.so*sd,oz=-s*this.so*sd;let d=D;for(let i=1;i<=9;i++){const q=D*i/9,x=P.x+ox-s*cp*q,y=py+.25+sp*q,zz=P.z+oz-k*cp*q;if(bad(x,y,zz)||i>2&&this.bugs.some(e=>e.B.big&&y<e.rad*2.4&&Math.hypot(e.x-x,e.z-zz)<e.rad*1.2)){d=Math.max(.1,q-D/9);break}}this.cd2=this.cd2==null||d<this.cd2?d:lerp(this.cd2,d,1-Math.exp(-dt*6));d=this.cd2;
       c.position.set(P.x+ox-s*cp*d,py+.25+sp*d,P.z+oz-k*cp*d);if(shake>0&&!calm){c.position.x+=(Math.random()-.5)*shake*.5;c.position.y+=(Math.random()-.5)*shake*.5;shake=Math.max(0,shake-dt)}c.lookAt(c.position.x+s*cp,c.position.y-sp,c.position.z+k*cp);const fv=(c.aspect<.8?78:62)*(1-z*(P.K.zoom?.55:.2));if(Math.abs(c.fov-fv)>.05){c.fov=fv;c.updateProjectionMatrix()}c.updateMatrixWorld();if(P.K.zoom&&this.zm>.55||d<1.25)P.m.visible=false;
       const u=MG.scene.sun;u.position.set(P.x-9,20,P.z+7);u.target.position.set(P.x,0,P.z);u.target.updateMatrixWorld()}
     for(const j of this.jel)j.q.scale.set(1-j.s*.5,1+j.s*1.4,1-j.s*.5);
